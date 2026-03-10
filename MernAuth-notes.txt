@@ -1,0 +1,100 @@
+Q1. Tell me about this project.
+
+"I built a full-stack authentication system using the MERN stack — MongoDB, Express, React, and Node.js. It includes user registration, login, forgot password, and reset password. When a new user registers, they receive a welcome email directly in their inbox using Nodemailer with Gmail SMTP. Passwords are securely hashed using bcrypt and authentication is handled using JWT tokens."
+
+
+Q2. What is JWT and why did you use it?
+
+"JWT stands for JSON Web Token. It is a stateless authentication method where after login, the server generates a token containing the user's ID, signs it with a secret key, and sends it to the client. The client stores it and sends it with every request. The server verifies the token without needing to store session data. I used it because it is scalable, stateless, and works well with React frontends."
+
+
+Q3. What is bcrypt and why is it used?
+
+"bcrypt is a password hashing library. I never store plain text passwords in the database. When a user registers, bcrypt hashes the password with 12 salt rounds before saving. When they login, bcrypt compares the entered password with the stored hash. Even if the database is hacked, passwords cannot be recovered."
+
+
+Q4. What is the difference between hashing and encryption?
+
+"Encryption is two-way — you can decrypt it back to original. Hashing is one-way — you cannot reverse it. bcrypt hashing is one-way, so even I as the developer cannot see the user's password. This is why hashing is used for passwords."
+
+
+Q5. What is Nodemailer?
+
+"Nodemailer is a Node.js library used to send emails. I configured it with Gmail SMTP credentials to send welcome emails on registration and password reset links when user forgets their password. It supports multiple email services like Gmail, Outlook, and SendGrid."
+
+
+Intermediate Level
+Q6. How does the forgot password flow work?
+
+"When user requests a password reset:
+
+I generate a random token using Node's built-in crypto.randomBytes(20)
+The raw token is sent to the user's email as a URL link
+I hash the token using SHA-256 and store only the hashed version in MongoDB with a 10 minute expiry
+When user clicks the link, I hash the token from the URL and compare it with the stored hash
+If they match and token is not expired, I allow the password reset
+
+This way even if the database is compromised, the reset tokens are useless."
+
+
+Q7. What is the purpose of select: false in the User model?
+
+"In Mongoose, select: false on the password field means it is never included in query results by default. So when I fetch a user from the database, the password is not returned. I only explicitly include it when I need to verify it during login using .select('+password')."
+
+
+Q8. What is middleware and how did you use it?
+
+"Middleware in Express is a function that runs between the request and the response. I created a protect middleware that reads the JWT from the Authorization header, verifies it using jwt.verify(), finds the user in the database, and attaches them to req.user. Any route that uses this middleware is protected — if no valid token is provided, the request is rejected with a 401 error."
+
+
+Q9. What is the difference between authentication and authorization?
+
+"Authentication is verifying WHO you are — that is login and JWT verification. Authorization is verifying WHAT you are allowed to do — like checking if a user is an admin before accessing certain routes. In this project I implemented authentication. Authorization can be added by adding a role field to the User model and checking it in middleware."
+
+
+Q10. Why did you store the hashed reset token in DB instead of raw token?
+
+"Security best practice. If I stored the raw token and the database was hacked, attackers could use those tokens to reset any user's password. By storing only the SHA-256 hash, the raw token only exists in the email. Even with database access, an attacker cannot generate valid reset links."
+
+
+Advanced Level
+Q11. How does your AuthContext work in React?
+
+"AuthContext is a React Context that holds global authentication state — the user object and JWT token. It has a login() function that saves the token to localStorage and updates state, and a logout() function that clears everything. When the app loads, it checks localStorage for an existing token and calls the /api/auth/me endpoint to restore the user session automatically."
+
+
+Q12. What is a PrivateRoute and how does it work?
+
+"PrivateRoute is a React component that wraps protected pages like the Dashboard. It checks if the user is authenticated using AuthContext. If the user is logged in, it renders the page. If not, it redirects to the login page using React Router's Navigate component. This prevents unauthorized access to protected pages on the frontend."
+
+
+Q13. How would you improve this project for production?
+
+"Several improvements for production:
+
+Add rate limiting on auth routes to prevent brute force attacks
+Implement refresh tokens with rotation so JWT can be revoked
+Add email verification before allowing first login
+Use HTTPS only with secure cookies instead of localStorage
+Add input validation using express-validator or Joi
+Set up proper logging with Winston
+Deploy backend on Railway or Render, frontend on Vercel"
+
+
+
+Q14. Why did you use pre('save') hook for hashing?
+
+"The pre-save hook in Mongoose runs automatically before any save operation. By putting the bcrypt hashing logic there, I ensure the password is always hashed regardless of where in the code the user is saved. It also checks isModified('password') so it only re-hashes when the password actually changes, not on every update."
+
+
+Q15. What security practices did you follow?
+
+"Several security best practices:
+
+Passwords hashed with bcrypt salt rounds of 12
+JWT signed with secret key stored in environment variables
+Reset tokens hashed with SHA-256 before storing in DB
+Forgot password returns same response whether email exists or not — prevents email enumeration
+Password field has select: false — never accidentally returned in API responses
+All secrets stored in .env file — never hardcoded
+CORS configured to only allow requests from the frontend URL"
